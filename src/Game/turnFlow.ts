@@ -1205,21 +1205,8 @@ export function executeAndRecalculate(
     )
   }
 
-  // Push a pre-move snapshot
-  try {
-    const ap = game.activePlay
-    if (ap) {
-      const undo = ap.undo ?? (ap.undo = { frames: [] })
-      const snapshot =
-        typeof structuredClone === 'function'
-          ? structuredClone(game)
-          : (JSON.parse(JSON.stringify(game)) as BackgammonGameMoving)
-      undo.frames.push(snapshot)
-    }
-  } catch (e) {
-    logger?.warn?.('Failed to push undo snapshot before move', e)
-  }
-
+  // move() pushes the pre-move undo snapshot; pushing one here too would
+  // leave two frames per move (#95).
   const gameAfterMove = move(game, checkerInOrigin.id, undefined, options)
 
   debug(
