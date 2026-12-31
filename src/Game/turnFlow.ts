@@ -755,10 +755,20 @@ export function move(
     const ap = game.activePlay
     if (ap) {
       const undo = ap.undo ?? (ap.undo = { frames: [] })
+      // A frame is the pre-move game WITHOUT the undo stack. The stack lives
+      // only on the live game; a frame that carried the earlier frames would
+      // double the game payload on every move of the turn (#154).
+      // undoLastInActivePlay() re-attaches the remaining frames on undo.
+      const { undo: _stack, ...playWithoutStack } = ap
+      const flat: BackgammonGameMoving = {
+        ...game,
+        activePlay: playWithoutStack,
+      }
       const snapshot =
         typeof structuredClone === 'function'
-          ? structuredClone(game)
-          : (JSON.parse(JSON.stringify(game)) as BackgammonGameMoving)
+          ? structuredClone(flat)
+          : // JSON.parse returns any; the value is a deep copy of `flat`.
+            (JSON.parse(JSON.stringify(flat)) as BackgammonGameMoving)
       undo.frames.push(snapshot)
     }
   } catch (e) {
