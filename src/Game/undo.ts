@@ -5,7 +5,8 @@ import {
 
 /**
  * Undo the last executed move within the current activePlay using the
- * turn-local undo stack. Returns the exact pre-move moving game state.
+ * turn-local undo stack. Returns the pre-move moving game state, carrying the
+ * frames that remain on the stack.
  */
 export function undoLastInActivePlay(
   game: BackgammonGame
@@ -24,6 +25,11 @@ export function undoLastInActivePlay(
   const previous = frames.pop()
   if (!previous || previous.stateKind !== 'moving')
     throw new Error('Undo snapshot is invalid or not a moving state')
+  // Frames are flat: a frame holds no undo stack (#154). The restored game
+  // takes the frames that remain after the pop, so its depth is the depth
+  // before the undone move. A frame written before #154 carries a nested copy
+  // of the same remaining frames; it is replaced here.
+  previous.activePlay.undo = { frames: [...frames] }
   return previous
 }
 
